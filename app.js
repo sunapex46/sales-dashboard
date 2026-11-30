@@ -1,39 +1,74 @@
 
 "use strict";
 
-let selectedFile = null;
+let workbook = null;
 
 document.addEventListener("DOMContentLoaded", () => {
     const fileInput = document.getElementById("fileInput");
+    const monthSelect = document.getElementById("monthSelect");
     const status = document.getElementById("status");
+    const resetButton = document.getElementById("resetButton");
 
-    if (!fileInput || !status) return;
+    fileInput.addEventListener("change", async () => {
+        resetData(false);
 
-    fileInput.addEventListener("change", () => {
-        selectedFile = fileInput.files[0] || null;
+        const file = fileInput.files[0];
+        if (!file) return;
 
-        if (!selectedFile) {
-            status.textContent = "파일을 선택해주세요.";
-            return;
+        try {
+            status.textContent = "파일 읽는 중...";
+
+            if (typeof XLSX === "undefined") {
+                throw new Error("엑셀 라이브러리가 없습니다.");
+            }
+
+            const buffer = await file.arrayBuffer();
+
+            workbook = XLSX.read(buffer, {
+                type: "array"
+            });
+
+            workbook.SheetNames.forEach(name => {
+                const option = document.createElement("option");
+                option.value = name;
+                option.textContent = name;
+                monthSelect.appendChild(option);
+            });
+
+            status.textContent =
+                `파일 읽기 완료 (${workbook.SheetNames.length}개 시트)`;
+
+        } catch (error) {
+            resetData(false);
+            status.textContent = "오류: " + error.message;
         }
+    });
 
-        if (!/\.(xlsx|xls)$/i.test(selectedFile.name)) {
-            selectedFile = null;
-            fileInput.value = "";
-            status.textContent = "엑셀 파일만 선택할 수 있습니다.";
-            return;
-        }
-
-        status.textContent = "파일 선택 완료";
+    resetButton.addEventListener("click", () => {
+        resetData(true);
     });
 });
 
-function resetData() {
-    selectedFile = null;
+function resetData(clearFile = true) {
+    workbook = null;
 
-    const fileInput = document.getElementById("fileInput");
-    const status = document.getElementById("status");
+    if (clearFile) {
+        document.getElementById("fileInput").value = "";
+    }
 
-    if (fileInput) fileInput.value = "";
-    if (status) status.textContent = "초기화되었습니다.";
+    document.getElementById("monthSelect").replaceChildren(
+        new Option("월 선택", "")
+    );
+
+    document.getElementById("searchInput").value = "";
+    document.getElementById("totalProducts").textContent = "-";
+    document.getElementById("totalQuantity").textContent = "-";
+    document.getElementById("pageInfo").textContent = "1 / 1";
+    document.getElementById("prevButton").disabled = true;
+    document.getElementById("nextButton").disabled = true;
+    document.getElementById("status").textContent =
+        "선택된 파일이 없습니다.";
+
+    document.getElementById("resultBody").innerHTML =
+        '<tr><td colspan="3">분석된 데이터가 없습니다.</td></tr>';
 }
