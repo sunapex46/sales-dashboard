@@ -10,39 +10,41 @@
           content="default-src 'self';
                    script-src 'self';
                    style-src 'self';
-                   img-src 'self' data:;
                    connect-src 'none';
+                   img-src 'self' data:;
                    object-src 'none';
                    base-uri 'none';
                    form-action 'none';">
 
-    <title>월별 판매량 분석</title>
-    <link rel="stylesheet" href="style.css">
+    <title>월별 판매량 순위</title>
+    <link rel="stylesheet" href="style.css?v=20">
 </head>
 
 <body>
     <main class="container">
 
         <header>
-            <span class="eyebrow">SALES DASHBOARD</span>
-            <h1>월별 판매량 분석</h1>
-            <p>월별 상품 판매 현황을 한눈에 확인하세요.</p>
+            <h1>월별 판매량 순위</h1>
+            <p>엑셀 기반 월별 판매 현황</p>
         </header>
 
         <section class="card">
-            <h2>01. 엑셀 파일 불러오기</h2>
 
-            <label for="fileInput">엑셀 파일 선택</label>
+            <h2>엑셀 파일 불러오기</h2>
+
+            <label for="fileInput">엑셀 파일</label>
+
             <input type="file"
                    id="fileInput"
                    accept=".xlsx">
 
-            <label for="passwordInput">엑셀 파일 암호</label>
+            <label for="passwordInput">엑셀 암호</label>
 
             <div class="password-row">
+
                 <input type="password"
                        id="passwordInput"
-                       placeholder="파일 암호를 입력하세요"
+                       placeholder="암호 입력"
                        autocomplete="off">
 
                 <button id="togglePassword"
@@ -50,11 +52,13 @@
                         class="secondary">
                     암호 보기
                 </button>
+
             </div>
 
             <div class="button-row">
+
                 <button id="loadButton" type="button">
-                    파일 불러오기
+                    불러오기
                 </button>
 
                 <button id="resetButton"
@@ -62,62 +66,41 @@
                         class="secondary">
                     초기화
                 </button>
+
             </div>
 
             <p id="status" role="status">
-                선택된 파일이 없습니다.
+                엑셀 파일을 선택해주세요.
             </p>
 
-            <div class="security-notice">
-                🔒 파일과 암호는 브라우저 내부에서만 처리됩니다.
-            </div>
+            <p class="security">
+                🔒 파일과 암호는 브라우저 내부에서 처리합니다.
+            </p>
+
         </section>
 
         <section class="card">
-            <h2>02. 분석 조건</h2>
 
-            <div class="filter-row">
-                <div class="field">
-                    <label for="monthSelect">분석 월</label>
+            <div class="month-row">
 
-                    <select id="monthSelect" disabled>
-                        <option value="">월 선택</option>
-                    </select>
-                </div>
+                <h2>분석 월</h2>
 
-                <div class="field">
-                    <label for="searchInput">상품명 검색</label>
+                <select id="monthSelect" disabled>
+                    <option value="">월 선택</option>
+                </select>
 
-                    <input type="search"
-                           id="searchInput"
-                           placeholder="상품명을 입력하세요"
-                           disabled>
-                </div>
-            </div>
-        </section>
-
-        <section class="summary-grid">
-            <div class="card summary-card">
-                <span>전체 상품 종류</span>
-                <strong id="totalProducts">-</strong>
             </div>
 
-            <div class="card summary-card">
-                <span>전체 판매 수량</span>
-                <strong id="totalQuantity">-</strong>
-            </div>
         </section>
 
         <section class="card">
-            <h2 id="rankingTitle">03. 월별 판매량 순위</h2>
 
-            <p class="description">
-                동일 상품의 판매 수량을 합산하여
-                판매량이 높은 순서대로 표시합니다.
-            </p>
+            <h2 id="rankingTitle">판매량 순위</h2>
 
             <div class="table-wrapper">
+
                 <table>
+
                     <thead>
                         <tr>
                             <th>순위</th>
@@ -127,19 +110,25 @@
                     </thead>
 
                     <tbody id="resultBody">
+
                         <tr>
                             <td colspan="3" class="empty">
-                                분석된 데이터가 없습니다.
+                                엑셀 파일을 불러온 후 월을 선택하세요.
                             </td>
                         </tr>
+
                     </tbody>
+
                 </table>
+
             </div>
 
-            <p id="resultCount" class="description"></p>
+            <p id="resultCount"></p>
 
             <div class="pagination">
+
                 <button id="prevButton"
+                        type="button"
                         class="secondary"
                         disabled>
                     이전
@@ -148,22 +137,25 @@
                 <span id="pageInfo">1 / 1</span>
 
                 <button id="nextButton"
+                        type="button"
                         class="secondary"
                         disabled>
                     다음
                 </button>
+
             </div>
+
         </section>
 
         <footer>
-            🔒 Local Processing · Privacy First
-            <p>실제 엑셀 파일을 GitHub에 등록하지 마세요.</p>
+            실제 엑셀 파일을 GitHub에 업로드하지 마세요.
         </footer>
 
     </main>
 
     <script src="xlsx.full.min.js"></script>
     <script src="xlsx-populate.min.js"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=20"></script>
+
 </body>
 </html>
