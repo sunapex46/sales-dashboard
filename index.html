@@ -16,7 +16,7 @@
                    base-uri 'none';
                    form-action 'none';">
 
-    <title>월별 데이터 분석</title>
+    <title>월별 판매량 분석</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -24,28 +24,29 @@
     <main class="container">
 
         <header>
-            <span class="eyebrow">EXCEL DASHBOARD</span>
-            <h1>월별 데이터 분석</h1>
-            <p>엑셀 데이터를 브라우저에서 확인합니다.</p>
+            <span class="eyebrow">SALES DASHBOARD</span>
+            <h1>월별 판매량 분석</h1>
+            <p>월별 상품 판매 현황을 한눈에 확인하세요.</p>
         </header>
 
         <section class="card">
             <h2>01. 엑셀 파일 불러오기</h2>
 
-            <label for="fileInput">엑셀 파일</label>
+            <label for="fileInput">엑셀 파일 선택</label>
             <input type="file"
                    id="fileInput"
                    accept=".xlsx">
 
-            <label for="passwordInput">파일 암호</label>
+            <label for="passwordInput">엑셀 파일 암호</label>
 
             <div class="password-row">
                 <input type="password"
                        id="passwordInput"
-                       placeholder="엑셀 파일 암호 입력"
+                       placeholder="파일 암호를 입력하세요"
                        autocomplete="off">
 
-                <button id="togglePassword" type="button"
+                <button id="togglePassword"
+                        type="button"
                         class="secondary">
                     암호 보기
                 </button>
@@ -56,7 +57,8 @@
                     파일 불러오기
                 </button>
 
-                <button id="resetButton" type="button"
+                <button id="resetButton"
+                        type="button"
                         class="secondary">
                     초기화
                 </button>
@@ -67,16 +69,16 @@
             </p>
 
             <div class="security-notice">
-                🔒 파일과 암호는 브라우저 내부에서 처리됩니다.
+                🔒 파일과 암호는 브라우저 내부에서만 처리됩니다.
             </div>
         </section>
 
         <section class="card">
-            <h2>02. 조회 조건</h2>
+            <h2>02. 분석 조건</h2>
 
             <div class="filter-row">
                 <div class="field">
-                    <label for="monthSelect">조회 월</label>
+                    <label for="monthSelect">분석 월</label>
 
                     <select id="monthSelect" disabled>
                         <option value="">월 선택</option>
@@ -84,11 +86,11 @@
                 </div>
 
                 <div class="field">
-                    <label for="searchInput">항목 검색</label>
+                    <label for="searchInput">상품명 검색</label>
 
                     <input type="search"
                            id="searchInput"
-                           placeholder="검색어 입력"
+                           placeholder="상품명을 입력하세요"
                            disabled>
                 </div>
             </div>
@@ -96,38 +98,45 @@
 
         <section class="summary-grid">
             <div class="card summary-card">
-                <span>전체 데이터 행</span>
+                <span>전체 상품 종류</span>
                 <strong id="totalProducts">-</strong>
             </div>
 
             <div class="card summary-card">
-                <span>검색 결과</span>
+                <span>전체 판매 수량</span>
                 <strong id="totalQuantity">-</strong>
             </div>
         </section>
 
         <section class="card">
-            <h2>03. 월별 데이터 조회</h2>
+            <h2 id="rankingTitle">03. 월별 판매량 순위</h2>
+
+            <p class="description">
+                동일 상품의 판매 수량을 합산하여
+                판매량이 높은 순서대로 표시합니다.
+            </p>
 
             <div class="table-wrapper">
                 <table>
                     <thead>
                         <tr>
-                            <th>번호</th>
-                            <th>항목명</th>
-                            <th>수량</th>
+                            <th>순위</th>
+                            <th>상품명</th>
+                            <th>판매 수량</th>
                         </tr>
                     </thead>
 
                     <tbody id="resultBody">
                         <tr>
                             <td colspan="3" class="empty">
-                                조회할 데이터가 없습니다.
+                                분석된 데이터가 없습니다.
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+
+            <p id="resultCount" class="description"></p>
 
             <div class="pagination">
                 <button id="prevButton"
