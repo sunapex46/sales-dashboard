@@ -6,7 +6,6 @@
 // =====================================
 
 const PAGE_SIZE = 10;
-
 const PRODUCT_COLUMN = "C";
 const QUANTITY_COLUMN = "D";
 
@@ -14,9 +13,29 @@ const $ = id => document.getElementById(id);
 
 let workbook = null;
 let rows = [];
-let filteredRows = [];
 let currentPage = 1;
 let loadVersion = 0;
+
+
+// =====================================
+// 집계에서 제외할 항목
+// =====================================
+
+const EXCLUDED_NAMES = new Set([
+    "배달비",
+    "배송비",
+    "택배비",
+    "퀵비",
+    "상품명",
+    "품목명",
+    "주문목록",
+    "합계",
+    "소계",
+    "총계",
+    "총합계",
+    "일계",
+    "월계"
+]);
 
 
 // =====================================
@@ -29,7 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         resetData(false);
 
-        if ($("fileInput").files.length) {
+        if ($("fileInput").files.length > 0) {
+
             setStatus(
                 "파일을 선택했습니다. 암호를 입력해주세요."
             );
@@ -37,11 +57,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     $("loadButton").addEventListener(
-        "click", loadExcel
+        "click",
+        loadExcel
     );
 
     $("passwordInput").addEventListener(
-        "keydown", event => {
+        "keydown",
+        event => {
 
             if (event.key === "Enter") {
                 loadExcel();
@@ -52,6 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("togglePassword").addEventListener("click", () => {
 
         const input = $("passwordInput");
+
         const visible = input.type === "text";
 
         input.type = visible ? "password" : "text";
@@ -61,20 +84,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     $("resetButton").addEventListener("click", () => {
+
         resetData(true);
     });
 
     $("monthSelect").addEventListener(
-        "change", readSheet
-    );
-
-    $("searchInput").addEventListener(
-        "input", applySearch
+        "change",
+        readSheet
     );
 
     $("prevButton").addEventListener("click", () => {
 
         if (currentPage > 1) {
+
             currentPage--;
             renderTable();
         }
@@ -83,6 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("nextButton").addEventListener("click", () => {
 
         if (currentPage < getTotalPages()) {
+
             currentPage++;
             renderTable();
         }
@@ -99,20 +122,23 @@ function setStatus(message, type = "") {
     const status = $("status");
 
     status.textContent = message;
+
     status.className = "";
 
     if (type === "success") {
+
         status.classList.add("status-success");
     }
 
     if (type === "error") {
+
         status.classList.add("status-error");
     }
 }
 
 
 // =====================================
-// 암호화 엑셀 읽기
+// 암호화된 엑셀 불러오기
 // =====================================
 
 async function loadExcel() {
@@ -120,6 +146,7 @@ async function loadExcel() {
     if ($("loadButton").disabled) return;
 
     const file = $("fileInput").files[0];
+
     const password = $("passwordInput").value;
 
     if (!file) {
@@ -135,7 +162,7 @@ async function loadExcel() {
     if (!/\.xlsx$/i.test(file.name)) {
 
         setStatus(
-            ".xlsx 형식의 파일을 선택해주세요.",
+            ".xlsx 파일만 사용할 수 있습니다.",
             "error"
         );
 
@@ -157,7 +184,7 @@ async function loadExcel() {
         if (typeof XlsxPopulate === "undefined") {
 
             throw new Error(
-                "XlsxPopulate 라이브러리 연결 오류"
+                "복호화 라이브러리가 연결되지 않았습니다."
             );
         }
 
@@ -166,22 +193,30 @@ async function loadExcel() {
         const loadedWorkbook =
             await XlsxPopulate.fromDataAsync(
                 buffer,
-                { password: password }
+                {
+                    password: password
+                }
             );
 
         if (version !== loadVersion) return;
 
         workbook = loadedWorkbook;
 
-        populateSheets();
+        const count = populateSheets();
 
-        setStatus(
-            `파일 읽기 완료 (${workbook.sheets().length}개 시트)`,
-            "success"
-        );
+        if (count === 0) {
 
-        if ($("monthSelect").value) {
-            readSheet();
+            setStatus(
+                "월별 시트를 찾지 못했습니다.",
+                "error"
+            );
+
+        } else {
+
+            setStatus(
+                `파일 읽기 완료 (${count}개 시트). 분석할 월을 선택하세요.`,
+                "success"
+            );
         }
 
     } catch (error) {
@@ -191,7 +226,7 @@ async function loadExcel() {
         workbook = null;
 
         setStatus(
-            "파일을 읽지 못했습니다. 암호 또는 파일 형식을 확인해주세요.",
+            "파일을 읽지 못했습니다. 암호와 파일 형식, 라이브러리 연결을 확인해주세요.",
             "error"
         );
 
@@ -200,6 +235,7 @@ async function loadExcel() {
         if (version === loadVersion) {
 
             $("passwordInput").value = "";
+
             $("passwordInput").type = "password";
 
             $("togglePassword").textContent =
@@ -212,12 +248,10 @@ async function loadExcel() {
 
 
 // =====================================
-// 월별 시트 자동 인식
+// 월별 시트 인식
 // =====================================
 
 function populateSheets() {
-
-    const sheets = workbook.sheets();
 
     const select = $("monthSelect");
 
@@ -225,24 +259,38 @@ function populateSheets() {
         new Option("월 선택", "")
     );
 
+    const sheets = workbook.sheets()
+        .map(sheet => {
+
+            const name = sheet.name();
+
+            const match = name.trim().match(
+                /^(0?[1-9]|1[0-2])\s*월$/
+            );
+
+            return {
+                name: name,
+                month: match ? Number(match[1]) : null
+            };
+        })
+        .filter(sheet => sheet.month !== null)
+        .sort((a, b) => a.month - b.month);
+
     sheets.forEach(sheet => {
 
-        const name = sheet.name();
-
         select.appendChild(
-            new Option(name, name)
+            new Option(
+                `${sheet.month}월`,
+                sheet.name
+            )
         );
     });
 
     select.disabled = sheets.length === 0;
 
-    $("searchInput").disabled =
-        sheets.length === 0;
+    select.value = "";
 
-    if (sheets.length > 0) {
-
-        select.value = sheets[0].name();
-    }
+    return sheets.length;
 }
 
 
@@ -250,23 +298,27 @@ function populateSheets() {
 // 상품명 정규화
 // =====================================
 
-function normalizeText(value) {
+function normalizeName(value) {
 
     return String(value ?? "")
         .normalize("NFKC")
         .trim()
         .toLowerCase()
-        .replace(/[\s\u200B-\u200D\uFEFF]+/gu, "");
+        .replace(
+            /[\s\u200B-\u200D\uFEFF]+/gu,
+            ""
+        );
 }
 
 
 // =====================================
-// 수량 데이터 변환
+// 수량 변환
 // =====================================
 
 function parseQuantity(value) {
 
     if (value === null || value === undefined) {
+
         return null;
     }
 
@@ -278,6 +330,7 @@ function parseQuantity(value) {
     }
 
     if (typeof value !== "string") {
+
         return null;
     }
 
@@ -289,6 +342,7 @@ function parseQuantity(value) {
         .replace(/개$/, "");
 
     if (!/^-?\d+$/.test(cleaned)) {
+
         return null;
     }
 
@@ -301,40 +355,44 @@ function parseQuantity(value) {
 
 
 // =====================================
-// 월별 데이터 읽기 및 집계
+// 월별 데이터 집계
 // =====================================
 
 function readSheet() {
 
     rows = [];
-    filteredRows = [];
-    currentPage = 1;
 
-    $("searchInput").value = "";
+    currentPage = 1;
 
     const sheetName = $("monthSelect").value;
 
     if (!workbook || !sheetName) {
 
         $("rankingTitle").textContent =
-            "03. 월별 판매량 순위";
+            "판매량 순위";
 
-        renderTable();
+        renderTable(
+            "분석할 월을 선택해주세요."
+        );
 
         return;
     }
 
     $("rankingTitle").textContent =
-        `03. ${sheetName} 판매량 순위`;
+        `${sheetName} 판매량 순위`;
 
     try {
 
         const sheet = workbook.sheet(sheetName);
+
         const usedRange = sheet.usedRange();
 
         if (!usedRange) {
 
-            renderTable();
+            renderTable(
+                "해당 월의 데이터가 없습니다."
+            );
+
             return;
         }
 
@@ -342,6 +400,8 @@ function readSheet() {
             usedRange.endCell().rowNumber();
 
         const grouped = new Map();
+
+        let invalidQuantityCount = 0;
 
         for (let row = 1; row <= lastRow; row++) {
 
@@ -354,41 +414,32 @@ function readSheet() {
             ).value();
 
             if (typeof rawName !== "string") {
+
                 continue;
             }
 
             const displayName = rawName.trim();
 
-            if (!displayName) continue;
+            const key = normalizeName(displayName);
 
-            const key = normalizeText(displayName);
+            if (!key) continue;
 
-            // 제목 및 합계 행 제외
+            if (EXCLUDED_NAMES.has(key)) {
 
-            const excludedNames = [
-                "상품명",
-                "품목명",
-                "주문목록",
-                "합계",
-                "소계",
-                "총계",
-                "총합계",
-                "일계",
-                "월계"
-            ];
-
-            if (excludedNames.includes(key)) {
                 continue;
             }
 
             const quantity =
                 parseQuantity(rawQuantity);
 
-            if (quantity === null || quantity === 0) {
+            if (quantity === null) {
+
+                invalidQuantityCount++;
+
                 continue;
             }
 
-            // 동일한 이름의 수량 합산
+            if (quantity === 0) continue;
 
             if (grouped.has(key)) {
 
@@ -403,10 +454,10 @@ function readSheet() {
             }
         }
 
-        // 수량 내림차순 정렬
-        // 수량이 같으면 상품명 순서로 정렬
-
         rows = Array.from(grouped.values())
+
+            .filter(item => item.quantity !== 0)
+
             .sort((a, b) => {
 
                 return (
@@ -414,91 +465,77 @@ function readSheet() {
                     a.name.localeCompare(b.name, "ko")
                 );
             })
+
             .map((item, index) => ({
+
                 ...item,
+
                 rank: index + 1
             }));
 
-        setStatus(
-            `${sheetName} 데이터 분석 완료`,
-            "success"
-        );
+        if (rows.length === 0) {
 
-        applySearch();
+            setStatus(
+                "집계 가능한 데이터가 없습니다. C열과 D열의 형식을 확인해주세요.",
+                "error"
+            );
+
+            renderTable(
+                "집계 가능한 상품 데이터가 없습니다."
+            );
+
+            return;
+        }
+
+        let message =
+            `${sheetName} 분석 완료 (${rows.length}종)`;
+
+        if (invalidQuantityCount > 0) {
+
+            message +=
+                ` · 수량 미인식 ${invalidQuantityCount}행 제외`;
+        }
+
+        setStatus(message, "success");
+
+        renderTable();
 
     } catch (error) {
 
         rows = [];
-        filteredRows = [];
 
         setStatus(
-            "선택한 시트를 읽는 중 오류가 발생했습니다.",
+            "시트 데이터를 읽는 중 오류가 발생했습니다.",
             "error"
         );
 
-        renderTable();
+        renderTable(
+            "데이터를 읽을 수 없습니다."
+        );
     }
 }
 
 
 // =====================================
-// 상품명 검색
-// =====================================
-
-function applySearch() {
-
-    const keyword = normalizeText(
-        $("searchInput").value
-    );
-
-    filteredRows = rows.filter(item =>
-
-        normalizeText(item.name).includes(keyword)
-    );
-
-    currentPage = 1;
-
-    renderTable();
-}
-
-
-// =====================================
-// 전체 페이지 수 계산
+// 페이지 수 계산
 // =====================================
 
 function getTotalPages() {
 
     return Math.max(
         1,
-        Math.ceil(filteredRows.length / PAGE_SIZE)
+        Math.ceil(rows.length / PAGE_SIZE)
     );
 }
 
 
 // =====================================
-// 요약 정보 표시
+// 순위 표시
 // =====================================
 
-function renderSummary() {
-
-    const totalQuantity = rows.reduce(
-        (sum, item) => sum + item.quantity,
-        0
-    );
-
-    $("totalProducts").textContent =
-        `${rows.length.toLocaleString()}종`;
-
-    $("totalQuantity").textContent =
-        `${totalQuantity.toLocaleString()}개`;
-}
-
-
-// =====================================
-// 순위 테이블 표시
-// =====================================
-
-function renderTable() {
+function renderTable(
+    emptyMessage = "표시할 데이터가 없습니다."
+) {
 
     const body = $("resultBody");
 
@@ -514,32 +551,33 @@ function renderTable() {
     const start =
         (currentPage - 1) * PAGE_SIZE;
 
-    const visibleRows = filteredRows.slice(
+    const visibleRows = rows.slice(
         start,
         start + PAGE_SIZE
     );
 
-    renderSummary();
-
     if (visibleRows.length === 0) {
 
         const tr = document.createElement("tr");
+
         const td = document.createElement("td");
 
         td.colSpan = 3;
+
         td.className = "empty";
 
-        td.textContent =
-            "표시할 데이터가 없습니다.";
+        td.textContent = emptyMessage;
 
         tr.appendChild(td);
+
         body.appendChild(tr);
 
     } else {
 
         visibleRows.forEach(item => {
 
-            const tr = document.createElement("tr");
+            const tr =
+                document.createElement("tr");
 
             const rankCell =
                 document.createElement("td");
@@ -550,19 +588,30 @@ function renderTable() {
             const quantityCell =
                 document.createElement("td");
 
-            rankCell.textContent = item.rank;
+            rankCell.textContent =
+                `${item.rank}위`;
+
             rankCell.className = "rank";
 
             if (item.rank === 1) {
-                rankCell.classList.add("rank-first");
+
+                rankCell.classList.add(
+                    "rank-first"
+                );
             }
 
             if (item.rank === 2) {
-                rankCell.classList.add("rank-second");
+
+                rankCell.classList.add(
+                    "rank-second"
+                );
             }
 
             if (item.rank === 3) {
-                rankCell.classList.add("rank-third");
+
+                rankCell.classList.add(
+                    "rank-third"
+                );
             }
 
             nameCell.textContent = item.name;
@@ -570,7 +619,8 @@ function renderTable() {
             quantityCell.textContent =
                 `${item.quantity.toLocaleString()}개`;
 
-            quantityCell.className = "quantity";
+            quantityCell.className =
+                "quantity";
 
             tr.append(
                 rankCell,
@@ -591,26 +641,25 @@ function renderTable() {
     $("nextButton").disabled =
         currentPage >= totalPages;
 
-    if (filteredRows.length > 0) {
+    if (rows.length > 0) {
 
         const end = Math.min(
             start + PAGE_SIZE,
-            filteredRows.length
+            rows.length
         );
 
         $("resultCount").textContent =
-            `전체 ${filteredRows.length}개 중 ${start + 1}~${end}개 표시`;
+            `전체 ${rows.length}종 · ${start + 1}~${end}위`;
 
     } else {
 
-        $("resultCount").textContent =
-            "검색 결과 0개";
+        $("resultCount").textContent = "";
     }
 }
 
 
 // =====================================
-// 전체 데이터 초기화
+// 초기화
 // =====================================
 
 function resetData(clearFile = true) {
@@ -618,38 +667,39 @@ function resetData(clearFile = true) {
     loadVersion++;
 
     workbook = null;
+
     rows = [];
-    filteredRows = [];
+
     currentPage = 1;
 
     if (clearFile) {
+
         $("fileInput").value = "";
     }
 
     $("passwordInput").value = "";
+
     $("passwordInput").type = "password";
 
     $("togglePassword").textContent =
         "암호 보기";
-
-    $("searchInput").value = "";
-    $("searchInput").disabled = true;
 
     $("monthSelect").replaceChildren(
         new Option("월 선택", "")
     );
 
     $("monthSelect").disabled = true;
+
     $("loadButton").disabled = false;
 
     $("rankingTitle").textContent =
-        "03. 월별 판매량 순위";
+        "판매량 순위";
 
-    setStatus("선택된 파일이 없습니다.");
+    setStatus(
+        "엑셀 파일을 선택해주세요."
+    );
 
-    renderTable();
-
-    $("totalProducts").textContent = "-";
-    $("totalQuantity").textContent = "-";
-    $("resultCount").textContent = "";
+    renderTable(
+        "엑셀 파일을 불러온 후 월을 선택하세요."
+    );
 }
