@@ -1,0 +1,27 @@
+
+# Excel files
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.csv
+
+# Private data
+data/
+private/
+uploads/
+backup/
+backups/
+
+# Environment variables
+.env
+.env.*
+
+# Temporary files
+~$*
+*.tmp
+*.bak
+
+# Operating system
+.DS_Store
+Thumbs.db
