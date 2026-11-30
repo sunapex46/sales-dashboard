@@ -6,7 +6,6 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <!-- 외부 데이터 전송 제한 -->
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'self';
                    script-src 'self';
@@ -17,149 +16,145 @@
                    base-uri 'none';
                    form-action 'none';">
 
-    <title>월별 판매 데이터 분석</title>
-
+    <title>월별 데이터 분석</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <main class="container">
 
-        <!-- 상단 제목 -->
         <header>
-            <h1>월별 판매 데이터 분석</h1>
-            <p>Excel Sales Dashboard</p>
+            <span class="eyebrow">EXCEL DASHBOARD</span>
+            <h1>월별 데이터 분석</h1>
+            <p>엑셀 데이터를 브라우저에서 확인합니다.</p>
         </header>
 
-        <!-- 엑셀 파일 선택 -->
         <section class="card">
-            <h2>엑셀 파일 선택</h2>
+            <h2>01. 엑셀 파일 불러오기</h2>
 
-            <p>
-                분석할 엑셀 파일을 선택해주세요.
-            </p>
+            <label for="fileInput">엑셀 파일</label>
+            <input type="file"
+                   id="fileInput"
+                   accept=".xlsx">
 
-            <input
-                type="file"
-                id="fileInput"
-                accept=".xlsx,.xls"
-            >
+            <label for="passwordInput">파일 암호</label>
 
-            <p id="status">
+            <div class="password-row">
+                <input type="password"
+                       id="passwordInput"
+                       placeholder="엑셀 파일 암호 입력"
+                       autocomplete="off">
+
+                <button id="togglePassword" type="button"
+                        class="secondary">
+                    암호 보기
+                </button>
+            </div>
+
+            <div class="button-row">
+                <button id="loadButton" type="button">
+                    파일 불러오기
+                </button>
+
+                <button id="resetButton" type="button"
+                        class="secondary">
+                    초기화
+                </button>
+            </div>
+
+            <p id="status" role="status">
                 선택된 파일이 없습니다.
             </p>
 
-            <p class="security-notice">
-                🔒 파일은 외부 서버로 전송하지 않도록
-                설계되었습니다.
-            </p>
-
-            <button id="resetButton" type="button">
-                초기화
-            </button>
+            <div class="security-notice">
+                🔒 파일과 암호는 브라우저 내부에서 처리됩니다.
+            </div>
         </section>
 
-        <!-- 분석 조건 -->
         <section class="card">
-            <h2>분석 조건</h2>
+            <h2>02. 조회 조건</h2>
 
-            <label for="monthSelect">분석 월</label>
+            <div class="filter-row">
+                <div class="field">
+                    <label for="monthSelect">조회 월</label>
 
-            <select id="monthSelect">
-                <option value="">월 선택</option>
-                <option value="1월">1월</option>
-                <option value="2월">2월</option>
-                <option value="3월">3월</option>
-                <option value="4월">4월</option>
-                <option value="5월">5월</option>
-                <option value="6월">6월</option>
-                <option value="7월">7월</option>
-                <option value="8월">8월</option>
-                <option value="9월">9월</option>
-                <option value="10월">10월</option>
-                <option value="11월">11월</option>
-                <option value="12월">12월</option>
-            </select>
+                    <select id="monthSelect" disabled>
+                        <option value="">월 선택</option>
+                    </select>
+                </div>
 
-            <input
-                type="search"
-                id="searchInput"
-                placeholder="상품명 검색"
-            >
+                <div class="field">
+                    <label for="searchInput">항목 검색</label>
+
+                    <input type="search"
+                           id="searchInput"
+                           placeholder="검색어 입력"
+                           disabled>
+                </div>
+            </div>
         </section>
 
-        <!-- 요약 정보 -->
-        <section class="card">
-            <h2>분석 요약</h2>
-
-            <p>
-                전체 상품 종류:
+        <section class="summary-grid">
+            <div class="card summary-card">
+                <span>전체 데이터 행</span>
                 <strong id="totalProducts">-</strong>
-            </p>
+            </div>
 
-            <p>
-                전체 수량:
+            <div class="card summary-card">
+                <span>검색 결과</span>
                 <strong id="totalQuantity">-</strong>
-            </p>
+            </div>
         </section>
 
-        <!-- 데이터 표시 영역 -->
         <section class="card">
-            <h2>월별 데이터</h2>
+            <h2>03. 월별 데이터 조회</h2>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>순위</th>
-                        <th>상품명</th>
-                        <th>수량</th>
-                    </tr>
-                </thead>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>번호</th>
+                            <th>항목명</th>
+                            <th>수량</th>
+                        </tr>
+                    </thead>
 
-                <tbody id="resultBody">
-                    <tr>
-                        <td colspan="3">
-                            분석된 데이터가 없습니다.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                    <tbody id="resultBody">
+                        <tr>
+                            <td colspan="3" class="empty">
+                                조회할 데이터가 없습니다.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-            <!-- 페이지 이동 -->
             <div class="pagination">
-                <button
-                    id="prevButton"
-                    type="button"
-                    disabled
-                >
+                <button id="prevButton"
+                        class="secondary"
+                        disabled>
                     이전
                 </button>
 
                 <span id="pageInfo">1 / 1</span>
 
-                <button
-                    id="nextButton"
-                    type="button"
-                    disabled
-                >
+                <button id="nextButton"
+                        class="secondary"
+                        disabled>
                     다음
                 </button>
             </div>
         </section>
 
-        <!-- 보안 안내 -->
-        <footer class="security-notice">
-            <p>🔒 Local Processing · Privacy First</p>
-            <p>
-                실제 매장 엑셀 파일을 GitHub 저장소에
-                등록하지 마세요.
-            </p>
+        <footer>
+            🔒 Local Processing · Privacy First
+            <p>실제 엑셀 파일을 GitHub에 등록하지 마세요.</p>
         </footer>
 
     </main>
 
-<script src="xlsx.full.min.js"></script>
-<script src="xlsx-populate.min.js"></script>
-<script src="app.js"></script>
+    <script src="xlsx.full.min.js"></script>
+    <script src="xlsx-populate.min.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
