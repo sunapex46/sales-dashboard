@@ -3,11 +3,161 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>판매 데이터 분석</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <!-- 외부 데이터 전송 제한 -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self';
+                   script-src 'self';
+                   style-src 'self';
+                   img-src 'self' data:;
+                   connect-src 'none';
+                   object-src 'none';
+                   base-uri 'none';
+                   form-action 'none';">
+
+    <title>월별 판매 데이터 분석</title>
+
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <h1>월별 판매 데이터 분석</h1>
-    <p>웹사이트 연결 테스트입니다.</p>
+    <main class="container">
+
+        <!-- 상단 제목 -->
+        <header>
+            <h1>월별 판매 데이터 분석</h1>
+            <p>Excel Sales Dashboard</p>
+        </header>
+
+        <!-- 엑셀 파일 선택 -->
+        <section class="card">
+            <h2>엑셀 파일 선택</h2>
+
+            <p>
+                분석할 엑셀 파일을 선택해주세요.
+            </p>
+
+            <input
+                type="file"
+                id="fileInput"
+                accept=".xlsx,.xls"
+            >
+
+            <p id="status">
+                선택된 파일이 없습니다.
+            </p>
+
+            <p class="security-notice">
+                🔒 파일은 외부 서버로 전송하지 않도록
+                설계되었습니다.
+            </p>
+
+            <button id="resetButton" type="button">
+                초기화
+            </button>
+        </section>
+
+        <!-- 분석 조건 -->
+        <section class="card">
+            <h2>분석 조건</h2>
+
+            <label for="monthSelect">분석 월</label>
+
+            <select id="monthSelect">
+                <option value="">월 선택</option>
+                <option value="1월">1월</option>
+                <option value="2월">2월</option>
+                <option value="3월">3월</option>
+                <option value="4월">4월</option>
+                <option value="5월">5월</option>
+                <option value="6월">6월</option>
+                <option value="7월">7월</option>
+                <option value="8월">8월</option>
+                <option value="9월">9월</option>
+                <option value="10월">10월</option>
+                <option value="11월">11월</option>
+                <option value="12월">12월</option>
+            </select>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="상품명 검색"
+            >
+        </section>
+
+        <!-- 요약 정보 -->
+        <section class="card">
+            <h2>분석 요약</h2>
+
+            <p>
+                전체 상품 종류:
+                <strong id="totalProducts">-</strong>
+            </p>
+
+            <p>
+                전체 수량:
+                <strong id="totalQuantity">-</strong>
+            </p>
+        </section>
+
+        <!-- 데이터 표시 영역 -->
+        <section class="card">
+            <h2>월별 데이터</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>순위</th>
+                        <th>상품명</th>
+                        <th>수량</th>
+                    </tr>
+                </thead>
+
+                <tbody id="resultBody">
+                    <tr>
+                        <td colspan="3">
+                            분석된 데이터가 없습니다.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 페이지 이동 -->
+            <div class="pagination">
+                <button
+                    id="prevButton"
+                    type="button"
+                    disabled
+                >
+                    이전
+                </button>
+
+                <span id="pageInfo">1 / 1</span>
+
+                <button
+                    id="nextButton"
+                    type="button"
+                    disabled
+                >
+                    다음
+                </button>
+            </div>
+        </section>
+
+        <!-- 보안 안내 -->
+        <footer class="security-notice">
+            <p>🔒 Local Processing · Privacy First</p>
+            <p>
+                실제 매장 엑셀 파일을 GitHub 저장소에
+                등록하지 마세요.
+            </p>
+        </footer>
+
+    </main>
+
+    <script src="app.js"></script>
 </body>
 </html>
